@@ -1,10 +1,11 @@
 import * as T from 'three';
-import { LANE, TYPES, routeX, routeY, mix, clamp, random } from './run.mjs';
+import { LANE, TYPES, routeX, routeY, mix, clamp, random } from './run.mjs?v=2';
 
 const sphere=new T.SphereGeometry(1,20,14);
 const box=new T.BoxGeometry(1,1,1);
 const cylinder=new T.CylinderGeometry(1,1,1,14);
 const cone=new T.ConeGeometry(1,1,10);
+const carShadow=new T.CircleGeometry(1,22);
 const hemisphere=new T.SphereGeometry(1,18,10,0,Math.PI*2,0,Math.PI/2);
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 const mat=(color,extra)=>new T.MeshStandardMaterial({color,roughness:.73,...extra});
@@ -46,7 +47,7 @@ const black=mat(0x22232a), trim=mat(0x839199,{roughness:.52}), windowMat=mat(0x2
 const shadowMat=new T.MeshBasicMaterial({color:0x20242a,transparent:true,opacity:.19,depthWrite:false});
 function vehicle(type,color){
   const {length:l,width:w,height:h,kind}=TYPES[type], m=paint[color]; const g=new T.Group();
-  const shadow=mesh(g,new T.CircleGeometry(1,22),shadowMat,w*.73,l*.57,1,0,.031,0);shadow.rotation.x=-Math.PI/2;
+  const shadow=mesh(g,carShadow,shadowMat,w*.73,l*.57,1,0,.031,0);shadow.rotation.x=-Math.PI/2;
   mesh(g,box,black,w*.92,.24,l*.92,0,.315,0);
   mesh(g,box,m,w,.48,l*.98,0,.60,0);
   if(kind==='car'){
@@ -101,13 +102,13 @@ const rail=mat(0xaab0aa,{metalness:.28}), posts=mat(0x646e70), lampMat=mat(0xffe
 const segLen=7, roadWidth=LANE*3+1.18;
 function stretch(m,x1,y1,z1,x2,y2,z2,sx,sz){
   m.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);
-  const direction=v(x2-x1,y2-y1,z2-z1);
+  const direction=AXIS.set(x2-x1,y2-y1,z2-z1);
   m.scale.set(sx,direction.length(),sz);
   m.quaternion.setFromUnitVectors(UP,direction.normalize());
 }
-const UP=v(0,1,0);
-function section(scene,i){
-  const g=new T.Group();scene.add(g);
+const UP=v(0,1,0), AXIS=v(0,0,0);
+function section(i){
+  const g=new T.Group();
   const elements=[];
   const strip=(m,x,w,y,length=segLen+.27)=>{
     const o=mesh(g,box,m,w,.04,length,x,y,0);
@@ -145,11 +146,30 @@ function section(scene,i){
   return {g, rails, elements};
 }
 
+// Each repeated piece of road or scenery shares one render submission per
+// material/geometry pair, including when viewed in the second camera.
+function sectionBatches(scene,sections) {
+  const groups=new Map();
+  for (const {g} of sections) for (const o of g.children) {
+    const key=o.geometry.uuid+':'+o.material.uuid;
+    if(!groups.has(key))groups.set(key,[]);
+    o.updateMatrix();
+    groups.get(key).push(o);
+  }
+  return [...groups.values()].map(nodes=>{
+    const batch=new T.InstancedMesh(nodes[0].geometry,nodes[0].material,nodes.length);
+    batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    batch.frustumCulled=false;
+    scene.add(batch);
+    return {batch,nodes};
+  });
+}
+
 export class World {
   constructor(canvas,face) {
     this.canvas=canvas;this.face=face;
     this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));this.renderer.outputColorSpace=T.SRGBColorSpace;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(pointer: coarse)').matches?1.35:1.65));this.renderer.outputColorSpace=T.SRGBColorSpace;
     this.scene=new T.Scene();this.scene.fog=new T.FogExp2(0xcdd4d3,.0094);
     this.camera=new T.PerspectiveCamera(57,1,.06,310);
     this.reverse=new T.PerspectiveCamera(41,1,.055,310);
@@ -162,8 +182,10 @@ export class World {
     }));
     this.sky.renderOrder=-1;this.scene.add(this.sky);
     this.ham=hamster();this.scene.add(this.ham.root);
-    this.segments=Array.from({length:38},(_,i)=>section(this.scene,i));
-    this.active=new Map();this.pool=new Map();this.camX=0;this.camRoll=0;
+    this.segments=Array.from({length:38},(_,i)=>section(i));
+    this.batches=sectionBatches(this.scene,this.segments);
+    this.instanceTransform=new T.Matrix4();
+    this.active=new Map();this.pool=new Map();
     this.resize();
   }
   resize(){
@@ -186,8 +208,9 @@ export class World {
     for(const [id,o] of this.active){this.scene.remove(o);this.put(o);this.active.delete(id);}
   }
   put(o){const key=o.userData.pool; if(!this.pool.has(key))this.pool.set(key,[]);this.pool.get(key).push(o);}
-  draw(run,mode,dt,anim=0){
-    const s=run?.forward||0,t=run?.time||0,x=run?.x||0;
+  draw(run,mode,anim=0,pose=run){
+    const {forward:s,time:t,x,velocity}=pose;
+    const lag=run.time-t;
     const play=mode==='run'||mode==='pause', crash=mode==='crash'||mode==='result';
     const drive=play?clamp(t/.95,0,1):0;
     this.light(t);
@@ -201,18 +224,30 @@ export class World {
       const k=(q+j)*segLen-s;
       const a=k-segLen/2,b=k+segLen/2,c=center(k),y=hill(k);
       part.g.position.set(c,y,-k);
+      part.g.updateMatrix();
       // Wide surfaces cover segment joins; lane and rail repeat in world space.
       for(const e of part.elements){
         e.o.rotation.y=-Math.atan(slope(k));
         e.o.rotation.x=Math.atan((hill(b)-hill(a))/segLen);
         e.o.scale.z=e.length*Math.hypot(1,(center(b)-center(a))/segLen,(hill(b)-hill(a))/segLen);
+        e.o.updateMatrix();
       }
-      for(const r of part.rails)stretch(r.node,center(a)-c+r.x,hill(a)-y+.62,-(a-k),center(b)-c+r.x,hill(b)-y+.62,-(b-k),.125,.165);
+      for(const r of part.rails){
+        stretch(r.node,center(a)-c+r.x,hill(a)-y+.62,-(a-k),center(b)-c+r.x,hill(b)-y+.62,-(b-k),.125,.165);
+        r.node.updateMatrix();
+      }
+    }
+    for(const {batch,nodes} of this.batches){
+      for(let i=0;i<nodes.length;i++){
+        const o=nodes[i];
+        batch.setMatrixAt(i,this.instanceTransform.multiplyMatrices(o.parent.matrix,o.matrix));
+      }
+      batch.instanceMatrix.needsUpdate=true;
     }
     const visible = new Set();
     const cars=run?.cars||[];
     for(const c of cars){
-      const z=c.world-s;
+      const z=c.world-TYPES[c.type].speed*lag-s;
       if(z>223||z < -42)continue;
       visible.add(c.id);
       let o=this.active.get(c.id);
@@ -226,22 +261,20 @@ export class World {
     }
     for(const [id,o] of this.active)if(!visible.has(id)){this.active.delete(id);this.scene.remove(o);this.put(o);}
     const root=this.ham.root;
-    const gait=t*35;
+    const gait=t*32;
     const crashZ=crash?Math.min(5,anim*4.3):0;
     const impact=crash?Math.sin(clamp(anim/1.05,0,1)*Math.PI):0;
-    root.position.set(x,(play?.038*Math.sin(gait*2):Math.sin(anim*2)*.019)+impact*2.1+(crash?Math.min(.79,anim*.72):0),-crashZ);
-    const steer=(run?.target??0)-x;
-    root.rotation.set(crash?-Math.PI*2*clamp(anim/1.16,0,1):play?.026*Math.sin(gait):0,crash?Math.PI*clamp((anim-.49)/.54,0,1):steer*-.069,crash?.24*impact:steer*-.085);
+    root.position.set(x,(play?.009*Math.sin(gait):Math.sin(anim*2)*.019)+impact*2.1+(crash?Math.min(.79,anim*.72):0),-crashZ);
+    const steer=clamp(velocity/27,-1,1);
+    root.rotation.set(crash?-Math.PI*2*clamp(anim/1.16,0,1):0,crash?Math.PI*clamp((anim-.49)/.54,0,1):steer*-.12,crash?.24*impact:steer*-.085);
     this.ham.legs.forEach((o,i)=>{o.rotation.x=play?Math.sin(gait+(i===0||i===3?0:Math.PI))*.8:0;});
-    this.ham.ears.forEach((o,i)=>{o.rotation.x=play?Math.sin(gait*.5+i)*.13+drive*.16:Math.sin(anim*3+i)*.04;});
+    this.ham.ears.forEach((o,i)=>{o.rotation.x=play?Math.sin(gait*.5+i)*.047+drive*.11:Math.sin(anim*3+i)*.04;});
     this.ham.eyes.forEach(o=>{o.scale.y=(play&&t%4<.085)?.024:.076;});
-    this.camX=mix(this.camX,x,1-Math.exp(-dt*9));
-    this.camRoll=mix(this.camRoll,play?clamp(-steer*.026,-.08,.08):0,1-Math.exp(-dt*7));
     const narrow=clamp((.88-this.camera.aspect)*24,0,13);
     this.camera.fov=mix(53+narrow,61+narrow+clamp((run?.speed||31)-31,0,51)*.095,drive);
-    this.camera.position.set(this.camX+(crash?2.15:0),mix(2.25,2.28,drive)+(crash?1.15:0),mix(4.5,2.14,drive)-crashZ*.55);
-    this.camera.lookAt(this.camX,mix(.88,.07,drive)+(crash?.4:0),mix(-7,-19,drive)-crashZ);
-    this.camera.rotateZ(this.camRoll);this.camera.updateProjectionMatrix();
+    this.camera.position.set(x+(crash?2.15:0),mix(2.25,2.28,drive)+(crash?1.15:0),mix(4.5,2.14,drive)-crashZ*.55);
+    this.camera.lookAt(x,mix(.88,.07,drive)+(crash?.4:0),mix(-7,-19,drive)-crashZ);
+    this.camera.updateProjectionMatrix();
     this.renderer.setScissorTest(false);this.renderer.setViewport(0,0,this.width,this.height);this.renderer.render(this.scene,this.camera);
     if(play&&!this.face.classList.contains('is-hidden')){
       this.reverse.position.set(x+.04,.95,-3.56);this.reverse.lookAt(x,.72,.06);

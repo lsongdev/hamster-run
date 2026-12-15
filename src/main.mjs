@@ -1,6 +1,6 @@
-import { Run, ROAD_EDGE, STEER, clamp } from './run.mjs';
-import { World } from './world.mjs';
-import { Sound } from './audio.mjs';
+import { Run, ROAD_EDGE, STEER, STEP, clamp, dragSensitivity } from './run.mjs?v=2';
+import { World } from './world.mjs?v=2';
+import { Sound } from './audio.mjs?v=2';
 
 const $=id=>document.getElementById(id), canvas=$('view');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,7 +30,7 @@ function ui(){
 function start(){
   if(!world||mode==='run')return;
   sound.unlock();
-  world.clearTraffic();world.camX=0;world.camRoll=0;
+  world.clearTraffic();
   run=new Run();mode='run';anim=0;acc=0;pointer=null;effectUntil=0;pressed.clear();
   $('effect').classList.remove('show');$('flash').classList.remove('hit');
   sound.setPlaying(true);ui();world.resize();
@@ -73,10 +73,10 @@ function loop(now){
   if(mode==='run'){
     acc+=dt;
     const dir=Number(pressed.has('ArrowRight')||pressed.has('KeyD'))-Number(pressed.has('ArrowLeft')||pressed.has('KeyA'));
-    while(acc>=1/120&&mode==='run'){
-      if(dir)run.target=clamp(run.target+dir*STEER/120,-ROAD_EDGE,ROAD_EDGE);
-      for(const e of run.step(1/120))event(e);
-      acc-=1/120;
+    while(acc>=STEP&&mode==='run'){
+      if(dir){run.dragSteering=false;run.target=clamp(run.target+dir*STEER*STEP,-ROAD_EDGE,ROAD_EDGE);}
+      for(const e of run.step(STEP))event(e);
+      acc-=STEP;
     }
     if(run.time>=effectUntil)$('effect').classList.remove('show');
     sound.tick(run.speed);
@@ -85,17 +85,19 @@ function loop(now){
     anim+=dt;
     if(mode==='crash'&&anim>(reduced?.42:1.45))finish();
   }
-  world.draw(run,mode,dt,mode==='result'?Math.min(anim,2.75):anim);
+  world.draw(run,mode,mode==='result'?Math.min(anim,2.75):anim,mode==='run'?run.sample(acc/STEP):run);
   requestAnimationFrame(loop);
 }
 function down(e){
   if(mode!=='run'||pointer!==null||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
-  pointer=e.pointerId;lastX=e.clientX;canvas.setPointerCapture(pointer);e.preventDefault();
+  pointer=e.pointerId;lastX=e.clientX;
+  run.target=run.x;run.dragSteering=true;
+  canvas.setPointerCapture(pointer);e.preventDefault();
 }
 function move(e){
   if(pointer!==e.pointerId||mode!=='run')return;
   const delta=e.clientX-lastX;lastX=e.clientX;
-  run.target=clamp(run.target+delta*.047,-ROAD_EDGE,ROAD_EDGE);
+  run.target=clamp(run.target+delta*dragSensitivity(canvas.clientWidth),-ROAD_EDGE,ROAD_EDGE);
 }
 function release(e){if(pointer===e.pointerId)pointer=null;}
 canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);

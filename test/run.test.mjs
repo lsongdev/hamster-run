@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Run, TYPES, BODY_Z, sweptHit, getWave, random, speedAt } from '../src/run.mjs';
+import { Run, TYPES, BODY_Z, LANE, STEP, sweptHit, getWave, random, speedAt, dragSensitivity } from '../src/run.mjs';
 
 test('unsteered player hits the first truck; retry resets the run',()=>{
   const run=new Run(12);
@@ -36,4 +36,24 @@ test('vehicle and avatar clearances fit the intended game',()=>{
   for(const t of TYPES) assert.ok(t.length/2+BODY_Z<5);
   assert.ok(speedAt(60)>speedAt(0));
   assert.ok(speedAt(600)<83);
+});
+
+test('a touch lane change responds faster without changing keyboard speed',()=>{
+  const touch=new Run(5),keyboard=new Run(5);
+  touch.dragSteering=true;
+  touch.target=keyboard.target=LANE;
+  for(let i=0;i<18;i++){touch.step(STEP);keyboard.step(STEP);}
+  assert.ok(touch.x>LANE*.95);
+  assert.ok(keyboard.x<LANE*.62);
+  touch.target=-LANE;
+  const start=touch.x;touch.step(STEP);
+  assert.ok(touch.x<start);
+});
+test('render samples interpolate the last two physics ticks without overshooting',()=>{
+  const run=new Run(5);run.target=LANE;
+  run.step(STEP);run.step(STEP);
+  const p=run.sample(0), mid=run.sample(.5), now=run.sample(1);
+  for(const key of ['x','forward','time'])assert.equal(mid[key],(p[key]+now[key])/2);
+  assert.equal(run.sample(1.5).x,run.x);
+  assert.ok(dragSensitivity(320)>dragSensitivity(430));
 });

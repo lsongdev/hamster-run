@@ -1,6 +1,8 @@
 export const LANE = 3.25;
 export const ROAD_EDGE = LANE * 1.5 - 0.48;
 export const STEER = 12.5;
+export const STEP = 1 / 120;
+export const dragSensitivity = width => clamp(18.7 / Math.max(1, width), .037, .062);
 export const BODY_X = .37;
 export const BODY_Z = .61;
 export const TYPES = [
@@ -56,6 +58,8 @@ export class Run {
     this.rng = random(seed); this.time=0; this.forward=0; this.x=0; this.target=0;
     this.next=2.6; this.open=1; this.cars=[]; this.id=0;
     this.passed=0; this.close=0; this.speed=speedAt(0); this.fill();
+    this.dragSteering=false; this.velocity=0;
+    this.previous={x:0,forward:0,time:0,velocity:0};
   }
   fill() {
     while(this.next < this.time+5.5) {
@@ -69,12 +73,21 @@ export class Run {
       this.open=wave.open; this.lastWave=this.next; this.next+=1.08;
     }
   }
+  sample(alpha) {
+    const a=clamp(alpha,0,1),p=this.previous;
+    return {x:mix(p.x,this.x,a),forward:mix(p.forward,this.forward,a),
+      time:mix(p.time,this.time,a),velocity:mix(p.velocity,this.velocity,a)};
+  }
   step(dt) {
     if(this.hit)return [];
     const oldX=this.x, oldF=this.forward;
+    Object.assign(this.previous,{x:oldX,forward:oldF,time:this.time,velocity:this.velocity});
     this.time+=dt; this.speed=speedAt(this.time); this.forward=distanceAt(this.time);
     const delta=this.target-this.x;
-    this.x+=Math.sign(delta)*Math.min(Math.abs(delta)*(1-Math.exp(-dt*19)),STEER*dt);
+    const rate=this.dragSteering?27:STEER;
+    const response=this.dragSteering?42:23;
+    this.x+=Math.sign(delta)*Math.min(Math.abs(delta)*(-Math.expm1(-dt*response)),rate*dt);
+    this.velocity=(this.x-oldX)/dt;
     const events=[];
     this.fill();
     for(const c of this.cars) {

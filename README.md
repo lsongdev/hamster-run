@@ -17,7 +17,7 @@ python3 -m http.server 8000
 node --test
 ```
 
-原生 ES 模块，不需要打包。GitHub Pages 从 `main` 根目录发布。Three.js 0.160.1 固定版本随站点发布，许可证在 `vendor/THREE-LICENSE`。更新离线资源时同步修改 `sw.js` 的缓存版本。
+原生 ES 模块，不需要打包。GitHub Pages 从 `main` 根目录发布。Three.js 0.160.1 固定版本随站点发布，许可证在 `vendor/THREE-LICENSE`。更新离线资源时同步更新入口和模块的版本参数，以及 `sw.js` 的缓存版本和资源列表。
 
 ## 实现
 
