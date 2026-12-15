@@ -1,6 +1,6 @@
 import { Run, ROAD_EDGE, STEER, STEP, clamp, dragSensitivity } from './run.mjs?v=2';
 import { World } from './world.mjs?v=5';
-import { Sound } from './audio.mjs?v=5';
+import { Sound } from './audio.mjs?v=6';
 
 const $=id=>document.getElementById(id), canvas=$('view');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

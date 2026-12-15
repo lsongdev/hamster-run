@@ -23,3 +23,24 @@ test('the build, breakdown and drop loop on the beat grid',()=>{
   assert.ok(arrangement(192).kick);
   assert.ok(arrangement(193).gate);
 });
+
+test('Am–F–C–G harmony, rolling sixteenths and offbeat open hats',()=>{
+  const triads=[[0,4,9],[0,5,9],[0,4,7],[2,7,11]], roots=[9,5,0,7];
+  for(let bar=0;bar<20;bar++){
+    const steps=Array.from({length:16},(_,i)=>arrangement(bar*16+i));
+    const breaking=bar>=8&&bar<12;
+    assert.deepEqual(steps[0].chord.map(n=>n%12).sort((a,b)=>a-b),triads[bar%4]);
+    assert.deepEqual(steps.filter(b=>b.openHat).map(b=>b.beat),breaking?[]:[2,6,10,14]);
+    assert.deepEqual(steps.filter(b=>b.kick).map(b=>b.beat),breaking?[]:[0,4,8,12]);
+    assert.deepEqual(steps.filter(b=>b.clap).map(b=>b.beat),breaking?[]:[4,12]);
+    for(const b of steps){
+      if(breaking||b.beat%4===0)assert.equal(b.bass,null);
+      else assert.equal(b.bass%12,roots[bar%4]);
+      if(!breaking)assert.ok(b.chord.some(n=>n%12===b.arp%12));
+    }
+  }
+  assert.equal(arrangement(191).build,1);
+  assert.ok(arrangement(184).sweep);
+  assert.ok(arrangement(192).crash&&arrangement(192).kick);
+  assert.deepEqual(arrangement(-1),arrangement(LOOP_STEPS-1));
+});

@@ -1,4 +1,4 @@
-import { Music } from './music.mjs?v=5';
+import { Music } from './music.mjs?v=6';
 
 export class Sound {
   constructor(mode){this.mode=mode;this.enabled=mode!=='mute';this.playing=false;}
