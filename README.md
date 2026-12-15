@@ -1,0 +1,29 @@
+# 爆走仓鼠 · Hamster Dash
+
+控制一只比车还快的仓鼠，在三条车道间穿行。撞车就重来，看看能跑多远。
+
+**[网页开玩](https://lsong.org/hamster-dash/)**
+
+- 手机左右拖动；桌面用方向键、A/D 或鼠标拖动。
+- 越跑越快，轿车、卡车和巴士会逐渐变密。擦边超车会显示提示并播放呼啸声。
+- 低机位、仓鼠表情小窗、昼夜变化、撞车翻滚、声音开关与暂停。
+- 成绩榜仅保存在这台设备；支持分享成绩。安装到主屏幕后，也可以离线打开已缓存的游戏。
+
+## 本地开发
+
+```sh
+python3 -m http.server 8000
+# http://localhost:8000/
+node --test
+```
+
+原生 ES 模块，不需要打包。GitHub Pages 从 `main` 根目录发布。Three.js 0.160.1 固定版本随站点发布，许可证在 `vendor/THREE-LICENSE`。更新离线资源时同步修改 `sw.js` 的缓存版本。
+
+## 实现
+
+- `src/run.mjs`：固定步长运行状态、连续横移、车流调度、扫掠碰撞。
+- `src/world.mjs`：仓鼠与交通车辆的几何建模、无限道路、相机与光照。
+- `src/audio.mjs`：Web Audio 合成风声、音乐与撞车音效。
+- `src/main.mjs`：输入、HUD、暂停、结算与本地纪录。
+
+玩法灵感来自 [走り屋ハム](https://keifurukawafunnych.com/games/bakusou-hamster/)。本项目独立编写，未使用原作代码、图片、模型或音频；不是原作官方版本。
