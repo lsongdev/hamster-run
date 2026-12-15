@@ -23,7 +23,8 @@ node --test
 
 - `src/run.mjs`：固定步长运行状态、连续横移、车流调度、扫掠碰撞。
 - `src/world.mjs`：仓鼠与交通车辆的几何建模、无限道路、相机与光照。
-- `src/audio.mjs`：Web Audio 合成风声、音乐与撞车音效。
+- `src/audio.mjs`：Web Audio 风声、擦车和撞车音效。
+- `src/music.mjs`：原创 168 BPM Trance 循环，用合成器实时播放，不下载音频。
 - `src/main.mjs`：输入、HUD、暂停、结算与本地纪录。
 
 玩法灵感来自 [走り屋ハム](https://keifurukawafunnych.com/games/bakusou-hamster/)。本项目独立编写，未使用原作代码、图片、模型或音频；不是原作官方版本。

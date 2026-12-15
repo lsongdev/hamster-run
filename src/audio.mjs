@@ -1,7 +1,7 @@
-const chords=[[50,57,62,65],[48,55,60,64],[46,53,58,62],[45,52,57,60]];
-const midi=n=>440*2**((n-69)/12);
+import { Music } from './music.mjs?v=4';
+
 export class Sound {
-  constructor(enabled){this.enabled=enabled;this.playing=false;this.phase=0;this.next=0;}
+  constructor(enabled){this.enabled=enabled;this.playing=false;}
   unlock(){
     if(!this.enabled)return;
     try{
@@ -16,6 +16,7 @@ export class Sound {
         this.wind=ctx.createBiquadFilter();this.wind.type='lowpass';this.wind.frequency.value=300;
         this.air=ctx.createGain();this.air.gain.value=0;
         src.connect(this.wind).connect(this.air).connect(this.master);src.start();
+        this.music=new Music(ctx,this.master,this.noise);
       }
       if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
     }catch{}
@@ -37,24 +38,23 @@ export class Sound {
     src.start(now,Math.random());src.stop(now+length);
   }
   setEnabled(value){
-    this.enabled=value;if(value)this.unlock();
+    this.enabled=value;
+    if(value){this.unlock();if(this.playing)this.music?.start();}
+    else {this.music?.stop();this.air?.gain.setTargetAtTime(0,this.ctx.currentTime,.08);}
     if(this.master)this.master.gain.setTargetAtTime(value?.5:0,this.ctx.currentTime,.035);
   }
-  setPlaying(value){this.playing=value;if(this.ctx){this.next=this.ctx.currentTime+.03;this.air.gain.setTargetAtTime(0,this.ctx.currentTime,.09);}}
+  setPlaying(value,{restart=false}={}){
+    this.playing=value;
+    if(!this.ctx)return;
+    this.air.gain.setTargetAtTime(0,this.ctx.currentTime,.09);
+    if(value&&this.enabled)this.music?.start({restart});
+    else this.music?.stop();
+  }
   tick(speed){
     if(!this.ctx||!this.enabled||!this.playing||this.ctx.state!=='running')return;
     const now=this.ctx.currentTime,k=(speed-31)/51;
-    this.wind.frequency.setTargetAtTime(430+k*830,now,.08);this.air.gain.setTargetAtTime(.054+k*.093,now,.1);
-    if(this.next<now-.3)this.next=now;
-    while(this.next<now+.09){
-      const p=this.phase++, c=chords[Math.floor(p/8)%4];
-      if(p%2===0)this.tone(midi(c[0]-12),midi(c[0]-12),this.next,.18,.062,'sine');
-      const n=midi(c[[0,2,1,3,2,1,3,1][p%8]]);
-      this.tone(n,n,this.next,.17,p%4===0?.035:.020);
-      if(p%4===0)this.tone(76,43,this.next,.082,.10,'sine');
-      else if(p%4===2)this.burst(.058,.061,1930);
-      this.next+=.134;
-    }
+    this.wind.frequency.setTargetAtTime(430+k*830,now,.08);
+    this.air.gain.setTargetAtTime(.047+k*.071,now,.1);
   }
   event(event){
     if(!this.ctx||!this.enabled)return;

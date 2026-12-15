@@ -1,6 +1,6 @@
 import { Run, ROAD_EDGE, STEER, STEP, clamp, dragSensitivity } from './run.mjs?v=2';
 import { World } from './world.mjs?v=2';
-import { Sound } from './audio.mjs?v=2';
+import { Sound } from './audio.mjs?v=4';
 
 const $=id=>document.getElementById(id), canvas=$('view');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,7 +33,7 @@ function start(){
   world.clearTraffic();
   run=new Run();mode='run';anim=0;acc=0;pointer=null;effectUntil=0;pressed.clear();
   $('effect').classList.remove('show');$('flash').classList.remove('hit');
-  sound.setPlaying(true);ui();world.resize();
+  sound.setPlaying(true,{restart:true});ui();world.resize();
 }
 function pause(){
   if(mode!=='run')return;
