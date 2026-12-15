@@ -62,3 +62,10 @@ footer a{color:inherit}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 
 .history{margin:-6px 0 13px;color:#dec8ab;font-size:11px;font-variant-numeric:tabular-nums}
+.install-link{appearance:none;border:0;background:none;padding:4px 6px 4px 0;color:inherit;text-decoration:underline;text-underline-offset:3px}
+footer{align-items:center}
+.install-help{width:min(calc(100% - 34px),350px);border:1px solid #ffead841;border-radius:19px;background:#182930;color:var(--white);padding:22px;box-shadow:0 28px 70px #0a1014aa}
+.install-help::backdrop{background:#0d181cc7}
+.install-help h2{font-size:22px;margin:0 0 8px}
+.install-help p{font-size:14px;line-height:1.65;color:#e7dbca;margin:0 0 16px}
+.install-help .primary{width:100%;max-width:none}

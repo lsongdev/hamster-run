@@ -1,1 +1,18 @@
-{"id":"./","name":"爆走仓鼠 · Hamster Dash","short_name":"爆走仓鼠","start_url":"./","scope":"./","display":"standalone","background_color":"#14252c","theme_color":"#14252c","icons":[{"src":"./icon.svg","type":"image/svg+xml","sizes":"any","purpose":"any"}]}
+{
+  "id": "./",
+  "name": "爆走仓鼠 · Hamster Dash",
+  "short_name": "爆走仓鼠",
+  "description": "穿过三条车道，和卡车赛跑的 3D 仓鼠跑酷。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14252c",
+  "theme_color": "#14252c",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {"src":"./icons/icon-192.png","type":"image/png","sizes":"192x192","purpose":"any"},
+    {"src":"./icons/icon-512.png","type":"image/png","sizes":"512x512","purpose":"any"},
+    {"src":"./icons/icon-maskable-512.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
+  ]
+}

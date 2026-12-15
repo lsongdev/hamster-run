@@ -7,11 +7,16 @@
 <meta name="description" content="跑得比卡车还快的仓鼠。左右拖动，穿过三车道，挑战最远距离。">
 <title>爆走仓鼠 · Hamster Dash</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./style.css">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="爆走仓鼠">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest?v=3">
+<link rel="stylesheet" href="./style.css?v=3">
 <script type="importmap">
 {"imports":{"three":"./vendor/three.module.min.js"}}
 </script>
+<script type="module" src="./src/pwa.mjs?v=3"></script>
 <script type="module" src="./src/main.mjs?v=2"></script>
 </head>
 <body>
@@ -49,7 +54,12 @@
 <div class="pill"><span></span> PIT STOP</div><h2 id="pause-title">休息一下</h2><button id="resume" class="primary">继续跑 <span aria-hidden="true">→</span></button>
 </section>
 <div id="status" class="status" aria-live="polite"></div>
-<footer id="footer"><span>原创 3D 浏览器游戏</span><a href="https://keifurukawafunnych.com/games/bakusou-hamster/" target="_blank" rel="noopener noreferrer">玩法灵感 ↗</a></footer>
+<footer id="footer"><button id="install" class="install-link" type="button">添加到主屏幕</button><a href="https://keifurukawafunnych.com/games/bakusou-hamster/" target="_blank" rel="noopener noreferrer">玩法灵感 ↗</a></footer>
+<dialog id="install-help" class="install-help" aria-labelledby="install-title">
+<h2 id="install-title">添加到主屏幕</h2>
+<p id="install-instructions"></p>
+<form method="dialog"><button class="primary">知道了</button></form>
+</dialog>
 <noscript>请开启 JavaScript 后游玩。</noscript>
 </main>
 </body>
