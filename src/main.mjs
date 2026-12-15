@@ -1,12 +1,16 @@
 import { Run, ROAD_EDGE, STEER, STEP, clamp, dragSensitivity } from './run.mjs?v=2';
-import { World } from './world.mjs?v=2';
-import { Sound } from './audio.mjs?v=4';
+import { World } from './world.mjs?v=5';
+import { Sound } from './audio.mjs?v=5';
 
 const $=id=>document.getElementById(id), canvas=$('view');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
 const save=(key,n)=>{try{localStorage.setItem(key,JSON.stringify(n));}catch{}};
-const sound=new Sound(read('hamster.sound',true));
+const audioModes=['music','effects','mute'];
+const audioNames={music:'背景音乐 + 音效',effects:'仅车速音效',mute:'静音'};
+const audioIcons={music:'♫',effects:'FX',mute:'♫'};
+const previousAudio=read('hamster.audioMode',null);
+const sound=new Sound(audioModes.includes(previousAudio)?previousAudio:read('hamster.sound',true)?'music':'mute');
 let world,run=new Run(42),mode='ready',last=0,acc=0,anim=0;
 let pressed=new Set(), pointer=null, lastX=0, effectUntil=0, noticeTimer;
 let best=Math.max(0,Number(read('hamster.best',0))||0);
@@ -25,12 +29,15 @@ function ui(){
   $('meters').classList.toggle('is-hidden',mode==='ready'||mode==='result');
   $('face').classList.toggle('is-hidden',!['run','pause'].includes(mode));
   $('sound').setAttribute('aria-pressed',String(sound.enabled));
-  $('sound').title=sound.enabled?'关闭声音':'开启声音';
+  $('sound').textContent=audioIcons[sound.mode];
+  $('sound').title=audioNames[sound.mode]+' · 点击切换';
+  $('sound').setAttribute('aria-label',$('sound').title);
+  $('sound').dataset.mode=sound.mode;
 }
 function start(){
   if(!world||mode==='run')return;
   sound.unlock();
-  world.clearTraffic();
+  world.clearTraffic();world.resetCamera();
   run=new Run();mode='run';anim=0;acc=0;pointer=null;effectUntil=0;pressed.clear();
   $('effect').classList.remove('show');$('flash').classList.remove('hit');
   sound.setPlaying(true,{restart:true});ui();world.resize();
@@ -64,6 +71,7 @@ function event(e){
     mode='crash';anim=0;sound.setPlaying(false);ui();
     $('effect').classList.remove('show');$('flash').classList.add('hit');
   } else if(e.type==='close'){
+    if(!reduced)world.cameraAccent();
     effectUntil=run.time+.75;$('effect').textContent='擦肩而过！';$('effect').classList.add('show');
   }
 }
@@ -85,7 +93,7 @@ function loop(now){
     anim+=dt;
     if(mode==='crash'&&anim>(reduced?.42:1.45))finish();
   }
-  world.draw(run,mode,mode==='result'?Math.min(anim,2.75):anim,mode==='run'?run.sample(acc/STEP):run);
+  world.draw(run,mode,mode==='result'?Math.min(anim,2.75):anim,mode==='run'?run.sample(acc/STEP):run,{dt,reduced});
   requestAnimationFrame(loop);
 }
 function down(e){
@@ -113,7 +121,11 @@ addEventListener('blur',()=>{pressed.clear();pointer=null;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 $('start').addEventListener('click',start);$('retry').addEventListener('click',start);
 $('pause').addEventListener('click',pause);$('resume').addEventListener('click',resume);
-$('sound').addEventListener('click',()=>{sound.setEnabled(!sound.enabled);save('hamster.sound',sound.enabled);ui();});
+$('sound').addEventListener('click',()=>{
+  const next=audioModes[(audioModes.indexOf(sound.mode)+1)%audioModes.length];
+  sound.setMode(next);save('hamster.audioMode',next);
+  ui();status(audioNames[next]);
+});
 $('share').addEventListener('click',async()=>{
   const text='我在《爆走仓鼠》跑了 '+Math.floor(run.forward)+' 米，擦身而过 '+run.close+' 次！';
   const url=new URL('./',location.href).href;

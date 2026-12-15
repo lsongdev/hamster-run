@@ -1,7 +1,7 @@
-import { Music } from './music.mjs?v=4';
+import { Music } from './music.mjs?v=5';
 
 export class Sound {
-  constructor(enabled){this.enabled=enabled;this.playing=false;}
+  constructor(mode){this.mode=mode;this.enabled=mode!=='mute';this.playing=false;}
   unlock(){
     if(!this.enabled)return;
     try{
@@ -37,24 +37,27 @@ export class Sound {
     if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=side*.78;gain.connect(p).connect(this.master);} else gain.connect(this.master);
     src.start(now,Math.random());src.stop(now+length);
   }
-  setEnabled(value){
-    this.enabled=value;
-    if(value){this.unlock();if(this.playing)this.music?.start();}
-    else {this.music?.stop();this.air?.gain.setTargetAtTime(0,this.ctx.currentTime,.08);}
-    if(this.master)this.master.gain.setTargetAtTime(value?.5:0,this.ctx.currentTime,.035);
+  setMode(mode){
+    const before=this.mode;
+    this.mode=mode;this.enabled=mode!=='mute';
+    if(this.enabled)this.unlock();
+    if(this.playing&&mode==='music'&&before!=='music')this.music?.start();
+    else if(mode!=='music')this.music?.stop();
+    if(!this.enabled)this.air?.gain.setTargetAtTime(0,this.ctx.currentTime,.08);
+    if(this.master)this.master.gain.setTargetAtTime(this.enabled?.5:0,this.ctx.currentTime,.035);
   }
   setPlaying(value,{restart=false}={}){
     this.playing=value;
     if(!this.ctx)return;
     this.air.gain.setTargetAtTime(0,this.ctx.currentTime,.09);
-    if(value&&this.enabled)this.music?.start({restart});
+    if(value&&this.mode==='music')this.music?.start({restart});
     else this.music?.stop();
   }
   tick(speed){
     if(!this.ctx||!this.enabled||!this.playing||this.ctx.state!=='running')return;
     const now=this.ctx.currentTime,k=(speed-31)/51;
     this.wind.frequency.setTargetAtTime(430+k*830,now,.08);
-    this.air.gain.setTargetAtTime(.047+k*.071,now,.1);
+    this.air.gain.setTargetAtTime(this.mode==='effects'?.054+k*.093:.047+k*.071,now,.1);
   }
   event(event){
     if(!this.ctx||!this.enabled)return;

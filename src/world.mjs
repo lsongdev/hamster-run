@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { cameraMotion, introEase } from './camera.mjs?v=5';
 import { LANE, TYPES, routeX, routeY, mix, clamp, random } from './run.mjs?v=2';
 
 const sphere=new T.SphereGeometry(1,20,14);
@@ -186,6 +187,7 @@ export class World {
     this.batches=sectionBatches(this.scene,this.segments);
     this.instanceTransform=new T.Matrix4();
     this.active=new Map();this.pool=new Map();
+    this.resetCamera();
     this.resize();
   }
   resize(){
@@ -208,11 +210,13 @@ export class World {
     for(const [id,o] of this.active){this.scene.remove(o);this.put(o);this.active.delete(id);}
   }
   put(o){const key=o.userData.pool; if(!this.pool.has(key))this.pool.set(key,[]);this.pool.get(key).push(o);}
-  draw(run,mode,anim=0,pose=run){
+  resetCamera(){this.rig={bank:0,pulse:0};}
+  cameraAccent(){this.rig.pulse=.85;}
+  draw(run,mode,anim=0,pose=run,{dt=0,reduced=false}={}){
     const {forward:s,time:t,x,velocity}=pose;
     const lag=run.time-t;
     const play=mode==='run'||mode==='pause', crash=mode==='crash'||mode==='result';
-    const drive=play?clamp(t/.95,0,1):0;
+    const drive=play?introEase(t/1.27):0;
     this.light(t);
     const dx=(routeX(s+1)-routeX(s-1))*.5,dy=(routeY(s+1)-routeY(s-1))*.5;
     const center=z=>routeX(s+z)-routeX(s)-dx*z;
@@ -271,9 +275,14 @@ export class World {
     this.ham.ears.forEach((o,i)=>{o.rotation.x=play?Math.sin(gait*.5+i)*.047+drive*.11:Math.sin(anim*3+i)*.04;});
     this.ham.eyes.forEach(o=>{o.scale.y=(play&&t%4<.085)?.024:.076;});
     const narrow=clamp((.88-this.camera.aspect)*24,0,13);
-    this.camera.fov=mix(53+narrow,61+narrow+clamp((run?.speed||31)-31,0,51)*.095,drive);
-    this.camera.position.set(x+(crash?2.15:0),mix(2.25,2.28,drive)+(crash?1.15:0),mix(4.5,2.14,drive)-crashZ*.55);
-    this.camera.lookAt(x,mix(.88,.07,drive)+(crash?.4:0),mix(-7,-19,drive)-crashZ);
+    if(play)this.rig=cameraMotion(this.rig,{velocity,dt,running:mode==='run',reduced});
+    const rig=play?this.rig:{zoom:0,look:0,offset:0,roll:0};
+    const bankY=reduced?0:Math.abs(rig.offset)*.11;
+    this.camera.fov=mix(53+narrow,61+narrow+clamp((run.speed||31)-31,0,51)*.145,drive)+(rig.zoom||0);
+    this.camera.position.set(x+(rig.offset||0)+(crash?2.15:0),mix(reduced?2.25:2.88,2.28,drive)+bankY+(crash?1.15:0),mix(reduced?4.5:5.26,2.14,drive)-crashZ*.55);
+    const roadLook=play&&!reduced?clamp(center(22)*.40,-.5,.5):0;
+    this.camera.lookAt(x+((rig.look||0)+roadLook)*drive,mix(.88,.07,drive)+(crash?.4:0),mix(-7,-19,drive)-crashZ);
+    if(!reduced)this.camera.rotateZ((rig.roll||0)*drive);
     this.camera.updateProjectionMatrix();
     this.renderer.setScissorTest(false);this.renderer.setViewport(0,0,this.width,this.height);this.renderer.render(this.scene,this.camera);
     if(play&&!this.face.classList.contains('is-hidden')){

@@ -69,3 +69,6 @@ footer{align-items:center}
 .install-help h2{font-size:22px;margin:0 0 8px}
 .install-help p{font-size:14px;line-height:1.65;color:#e7dbca;margin:0 0 16px}
 .install-help .primary{width:100%;max-width:none}
+
+#sound[data-mode=effects]{font-size:12px;letter-spacing:.02em}
+.status{pointer-events:none}
