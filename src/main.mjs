@@ -127,10 +127,10 @@ $('sound').addEventListener('click',()=>{
   ui();status(audioNames[next]);
 });
 $('share').addEventListener('click',async()=>{
-  const text='我在《爆走仓鼠》跑了 '+Math.floor(run.forward)+' 米，擦身而过 '+run.close+' 次！';
+  const text='我在《暴走仓鼠》跑了 '+Math.floor(run.forward)+' 米，擦身而过 '+run.close+' 次！';
   const url=new URL('./',location.href).href;
   try{
-    if(navigator.share){await navigator.share({title:'爆走仓鼠',text,url});return;}
+    if(navigator.share){await navigator.share({title:'暴走仓鼠',text,url});return;}
     await navigator.clipboard.writeText(text+' '+url);status('成绩和链接已复制');
   }catch(e){if(e.name!=='AbortError')status('当前浏览器无法分享，复制页面地址也可以。');}
 });

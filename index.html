@@ -5,26 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14252c">
 <meta name="description" content="跑得比卡车还快的仓鼠。左右拖动，穿过三车道，挑战最远距离。">
-<title>爆走仓鼠 · Hamster Dash</title>
+<title>暴走仓鼠 · Hamster Dash</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="爆走仓鼠">
+<meta name="apple-mobile-web-app-title" content="暴走仓鼠">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-<link rel="manifest" href="./manifest.webmanifest?v=3">
+<link rel="manifest" href="./manifest.webmanifest?v=4">
 <link rel="stylesheet" href="./style.css?v=6">
 <script type="importmap">
 {"imports":{"three":"https://lsong.org/scripts/threejs/three.js"}}
 </script>
 <script type="module" src="./src/pwa.mjs?v=3"></script>
-<script type="module" src="./src/main.mjs?v=6"></script>
+<script type="module" src="./src/main.mjs?v=7"></script>
 </head>
 <body>
-<main id="game" aria-label="爆走仓鼠">
+<main id="game" aria-label="暴走仓鼠">
 <canvas id="view" aria-label="3D 高速公路"></canvas>
 <div id="shade" aria-hidden="true"></div>
 <header class="top">
-<a class="brand" href="./" aria-label="爆走仓鼠首页"><img src="./icon.svg" alt=""><span>HAMSTER<span class="brand-accent">DASH</span></span></a>
+<a class="brand" href="./" aria-label="暴走仓鼠首页"><img src="./icon.svg" alt=""><span>HAMSTER<span class="brand-accent">DASH</span></span></a>
 <div id="meters" class="meters is-hidden"><span class="eyebrow">DISTANCE</span><strong><span id="distance">0</span><small> m</small></strong><span class="speed"><span id="speed">0</span> km/h</span></div>
 <div class="tools"><button id="sound" class="tool" aria-label="背景音乐 + 音效 · 点击切换" aria-pressed="true" title="背景音乐 + 音效 · 点击切换">♫</button><button id="pause" class="tool" aria-label="暂停" title="暂停" hidden>Ⅱ</button></div>
 </header>
@@ -33,7 +33,7 @@
 <div id="flash" aria-hidden="true"></div>
 <section id="intro" class="intro">
 <div class="pill"><span></span> HIGHWAY SURVIVAL</div>
-<h1>爆走<span>仓鼠</span></h1>
+<h1>暴走<span>仓鼠</span></h1>
 <p>卡车都追不上，<br class="mobile-break">但你最好别撞上。</p>
 <button id="start" class="primary" type="button">开始狂奔 <span aria-hidden="true">→</span></button>
 <div class="hint"><span class="desktop-hint"><kbd>←</kbd><kbd>→</kbd> 或拖动</span><span class="touch-hint">左右拖动躲避车辆</span><span class="hint-dot">·</span><span>撞车就结束</span></div>
