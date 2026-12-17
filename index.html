@@ -1,66 +1,81 @@
 <!doctype html>
 <html lang="zh-CN">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14252c">
-<meta name="description" content="跑得比卡车还快的仓鼠。左右拖动，穿过三车道，挑战最远距离。">
-<title>暴走仓鼠 · Hamster Dash</title>
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="暴走仓鼠">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-<link rel="manifest" href="./manifest.webmanifest?v=4">
-<link rel="stylesheet" href="./style.css?v=6">
-<script type="importmap">
-{"imports":{"three":"https://lsong.org/scripts/threejs/three.js"}}
-</script>
-<script type="module" src="./src/pwa.mjs?v=3"></script>
-<script type="module" src="./src/main.mjs?v=7"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14252c">
+  <meta name="description" content="跑得比卡车还快的仓鼠。左右拖动，穿过三车道，挑战最远距离。">
+  <title>暴走仓鼠 · Hamster Dash</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="暴走仓鼠">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest?v=4">
+  <link rel="stylesheet" href="./style.css?v=6">
+  <script type="importmap">
+  {
+    "imports": {
+      "three":"https://lsong.org/scripts/threejs/three.js"
+    }
+  }
+  </script>
+  <script type="module" src="./src/pwa.mjs?v=3"></script>
+  <script type="module" src="./src/main.mjs?v=7"></script>
 </head>
+
 <body>
-<main id="game" aria-label="暴走仓鼠">
-<canvas id="view" aria-label="3D 高速公路"></canvas>
-<div id="shade" aria-hidden="true"></div>
-<header class="top">
-<a class="brand" href="./" aria-label="暴走仓鼠首页"><img src="./icon.svg" alt=""><span>HAMSTER<span class="brand-accent">DASH</span></span></a>
-<div id="meters" class="meters is-hidden"><span class="eyebrow">DISTANCE</span><strong><span id="distance">0</span><small> m</small></strong><span class="speed"><span id="speed">0</span> km/h</span></div>
-<div class="tools"><button id="sound" class="tool" aria-label="背景音乐 + 音效 · 点击切换" aria-pressed="true" title="背景音乐 + 音效 · 点击切换">♫</button><button id="pause" class="tool" aria-label="暂停" title="暂停" hidden>Ⅱ</button></div>
-</header>
-<div id="face" class="face is-hidden" aria-hidden="true"><span><i></i> HAM CAM</span></div>
-<div id="effect" class="effect" aria-live="off"></div>
-<div id="flash" aria-hidden="true"></div>
-<section id="intro" class="intro">
-<div class="pill"><span></span> HIGHWAY SURVIVAL</div>
-<h1>暴走<span>仓鼠</span></h1>
-<p>卡车都追不上，<br class="mobile-break">但你最好别撞上。</p>
-<button id="start" class="primary" type="button">开始狂奔 <span aria-hidden="true">→</span></button>
-<div class="hint"><span class="desktop-hint"><kbd>←</kbd><kbd>→</kbd> 或拖动</span><span class="touch-hint">左右拖动躲避车辆</span><span class="hint-dot">·</span><span>撞车就结束</span></div>
-</section>
-<section id="results" class="results" hidden aria-labelledby="result-title">
-<div id="result-tag" class="pill"><span></span> RUN COMPLETE</div>
-<h2 id="result-title">到站了，鼠鼠。</h2>
-<div class="score"><strong id="result-distance">0</strong><span>m</span></div>
-<div class="stats">
-<div><span>最佳纪录</span><strong id="best">0 m</strong></div>
-<div><span>擦身而过</span><strong id="near-score">0 次</strong></div>
-</div>
-<p id="history" class="history" aria-label="本地成绩榜"></p>
-<button id="retry" class="primary">再跑一次 <span aria-hidden="true">↻</span></button>
-<button id="share" class="secondary">分享成绩</button>
-</section>
-<section id="paused" class="results pause-sheet" hidden aria-labelledby="pause-title">
-<div class="pill"><span></span> PIT STOP</div><h2 id="pause-title">休息一下</h2><button id="resume" class="primary">继续跑 <span aria-hidden="true">→</span></button>
-</section>
-<div id="status" class="status" aria-live="polite"></div>
-<footer id="footer"><button id="install" class="install-link" type="button">添加到主屏幕</button><a href="https://keifurukawafunnych.com/games/bakusou-hamster/" target="_blank" rel="noopener noreferrer">玩法灵感 ↗</a></footer>
-<dialog id="install-help" class="install-help" aria-labelledby="install-title">
-<h2 id="install-title">添加到主屏幕</h2>
-<p id="install-instructions"></p>
-<form method="dialog"><button class="primary">知道了</button></form>
-</dialog>
-<noscript>请开启 JavaScript 后游玩。</noscript>
-</main>
+  <main id="game" aria-label="暴走仓鼠">
+    <canvas id="view" aria-label="3D 高速公路"></canvas>
+    <div id="shade" aria-hidden="true"></div>
+    <header class="top">
+      <a class="brand" href="./" aria-label="暴走仓鼠首页"><img src="./icon.svg" alt=""><span>HAMSTER<span
+            class="brand-accent">DASH</span></span></a>
+      <div id="meters" class="meters is-hidden"><span class="eyebrow">DISTANCE</span><strong><span
+            id="distance">0</span><small> m</small></strong><span class="speed"><span id="speed">0</span>
+          km/h</span></div>
+      <div class="tools"><button id="sound" class="tool" aria-label="背景音乐 + 音效 · 点击切换" aria-pressed="true"
+          title="背景音乐 + 音效 · 点击切换">♫</button><button id="pause" class="tool" aria-label="暂停" title="暂停"
+          hidden>Ⅱ</button></div>
+    </header>
+    <div id="face" class="face is-hidden" aria-hidden="true"><span><i></i> HAM CAM</span></div>
+    <div id="effect" class="effect" aria-live="off"></div>
+    <div id="flash" aria-hidden="true"></div>
+    <section id="intro" class="intro">
+      <div class="pill"><span></span> HIGHWAY SURVIVAL</div>
+      <h1>暴走<span>仓鼠</span></h1>
+      <p>卡车都追不上，<br class="mobile-break">但你最好别撞上。</p>
+      <button id="start" class="primary" type="button">开始狂奔 <span aria-hidden="true">→</span></button>
+      <div class="hint"><span class="desktop-hint"><kbd>←</kbd><kbd>→</kbd> 或拖动</span><span
+          class="touch-hint">左右拖动躲避车辆</span><span class="hint-dot">·</span><span>撞车就结束</span></div>
+    </section>
+    <section id="results" class="results" hidden aria-labelledby="result-title">
+      <div id="result-tag" class="pill"><span></span> RUN COMPLETE</div>
+      <h2 id="result-title">到站了，鼠鼠。</h2>
+      <div class="score"><strong id="result-distance">0</strong><span>m</span></div>
+      <div class="stats">
+        <div><span>最佳纪录</span><strong id="best">0 m</strong></div>
+        <div><span>擦身而过</span><strong id="near-score">0 次</strong></div>
+      </div>
+      <p id="history" class="history" aria-label="本地成绩榜"></p>
+      <button id="retry" class="primary">再跑一次 <span aria-hidden="true">↻</span></button>
+      <button id="share" class="secondary">分享成绩</button>
+    </section>
+    <section id="paused" class="results pause-sheet" hidden aria-labelledby="pause-title">
+      <div class="pill"><span></span> PIT STOP</div>
+      <h2 id="pause-title">休息一下</h2><button id="resume" class="primary">继续跑 <span aria-hidden="true">→</span></button>
+    </section>
+    <div id="status" class="status" aria-live="polite"></div>
+    <footer id="footer"><button id="install" class="install-link" type="button">添加到主屏幕</button><a
+        href="https://lsong.org" target="_blank" rel="noopener noreferrer">&copy; lsong.org ↗</a></footer>
+    <dialog id="install-help" class="install-help" aria-labelledby="install-title">
+      <h2 id="install-title">添加到主屏幕</h2>
+      <p id="install-instructions"></p>
+      <form method="dialog"><button class="primary">知道了</button></form>
+    </dialog>
+    <noscript>请开启 JavaScript 后游玩。</noscript>
+  </main>
 </body>
+
 </html>
